@@ -1,10 +1,4 @@
-import os
-import json
-from io import StringIO
-
 from matplotlib.path import Path
-import boto3
-import s3fs
 import pandas as pd
 
 
@@ -73,26 +67,6 @@ def save_annots(df_local: pd.DataFrame, out_dir: Path) -> None:
                 "box_height",
             ],
         )
-
-def get_cats(json_file: str) -> list[str]:
-    """
-    Makes a list of the category names in proper order
-
-    Input:
-    json_file: s3 path of the json file containing the category information
-
-    Returns:
-    cats: List of category names
-    """
-
-#     filesys = s3fs.S3FileSystem()
-#     with filesys.open(json_file) as fin:
-#         line = fin.readline()
-#         record = json.loads(line)
-#         labels = [item["label"] for item in record["labels"]]
-
-    return ['chicken']
-
 
 def main():
     """
