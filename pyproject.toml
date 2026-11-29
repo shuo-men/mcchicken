@@ -1,7 +1,7 @@
 [project]
 name = "mcchicken"
 version = "0.1.0"
-description = "Add your description here"
+description = "Summary statistics from YOLO detections of broiler chickens"
 readme = "README.md"
 authors = [
     { name = "MENG SHUO", email = "338423640+shuo-men@users.noreply.github.com" }
