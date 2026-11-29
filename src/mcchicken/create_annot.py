@@ -1,12 +1,14 @@
 import os
 import json
 from io import StringIO
+
+from matplotlib.path import Path
 import boto3
 import s3fs
 import pandas as pd
 
 
-def annot_yolo(annot_file, cats):
+def annot_yolo(annot_file: str | Path, cats: list[str]) -> pd.DataFrame:
     """
     Prepares the annotation in YOLO format
 
@@ -38,28 +40,27 @@ def annot_yolo(annot_file, cats):
     return df_ann
 
 
-def save_annots_to_s3(s3_bucket, prefix, df_local):
+def save_annots(df_local: pd.DataFrame, out_dir: Path) -> None:
     """
     For every image in the dataset, save a text file with annotation in YOLO format
 
     Input:
-    s3_bucket: S3 bucket name
-    prefix: Folder name under s3_bucket where files will be written
     df_local: pandas dataframe with the following columns
               img_file int_category box_center_w box_center_h box_width box_height
+    out_dir: Directory where the text files will be written
     """
 
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
     unique_images = df_local["img_file"].unique()
-    s3_resource = boto3.resource("s3")
 
     for image_file in unique_images:
         df_single_img_annots = df_local.loc[df_local.img_file == image_file]
-        annot_txt_file = image_file.split(".")[0] + ".txt"
-        destination = prefix + '/' + annot_txt_file
+        destination = out_dir / (Path(image_file).stem + ".txt")
 
-        csv_buffer = StringIO()
         df_single_img_annots.to_csv(
-            csv_buffer,
+            destination,
             index=False,
             header=False,
             sep=" ",
@@ -72,10 +73,8 @@ def save_annots_to_s3(s3_bucket, prefix, df_local):
                 "box_height",
             ],
         )
-        s3_resource.Object(s3_bucket, destination).put(Body=csv_buffer.getvalue())
 
-
-def get_cats(json_file):
+def get_cats(json_file: str) -> list[str]:
     """
     Makes a list of the category names in proper order
 
