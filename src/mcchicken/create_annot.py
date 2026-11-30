@@ -1,3 +1,4 @@
+import argparse
 from pathlib import Path
 import pandas as pd
 
@@ -68,38 +69,18 @@ def save_annots(df_local: pd.DataFrame, out_dir: Path) -> None:
             ],
         )
 
-def main():
-    """
-    Performs the following tasks:
-    1. Reads input from 'input.json'
-    2. Collect the category names from the Ground Truth job
-    3. Creates a dataframe with annotaion in YOLO format
-    4. Saves a text file in S3 with YOLO annotations
-       for each of the labeled images
-    """
+def main() -> None:
+    """Convert a ground-truth CSV into YOLO label files (one .txt per image)."""
+    
+    parser = argparse.ArgumentParser(description="Convert ground-truth CSV to YOLO label files")
+    parser.add_argument("annot_file", type=Path, help="ground-truth CSV, e.g. Data/aws_labelled_data/annot.csv")
+    parser.add_argument("out_dir", type=Path, help="directory to write the <image>.txt files")
+    parser.add_argument("--categories", nargs="+", default=["chicken"], help="class names in training order")
+    args = parser.parse_args()
 
-#     with open("input.json") as fjson:
-#         input_dict = json.load(fjson)
-
-    s3_bucket = 'v2-sp22-team-bucket'
-    job_id = 'data_utk/yolo'
-#     gt_job_name = input_dict["ground_truth_job_name"]
-    yolo_output = 'yolo_annot_files'
-
-#     s3_path_cats = (
-#         f"s3://{s3_bucket}/{job_id}/ground_truth_annots/{gt_job_name}/annotation-tool/data.json"
-#     )
-    categories = ['chicken']
-    print("\n labels used in Ground Truth job: ")
-    print(categories, "\n")
-
-    gt_annot_file = "annot.csv"
-    s3_dir = job_id + '/' + yolo_output
-    print('annotation files saved in =', s3_dir)
-
-
-    df_annot = annot_yolo(gt_annot_file, categories)
-    save_annots_to_s3(s3_bucket, s3_dir, df_annot)
+    df_annot = annot_yolo(args.annot_file, args.categories)
+    save_annots(df_annot, args.out_dir)
+    print(f"annotation files saved in {args.out_dir}")
 
 
 if __name__ == "__main__":
