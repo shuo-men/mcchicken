@@ -37,9 +37,18 @@ def plot_map(results_by_model: dict[str, pd.DataFrame]) -> Figure:
 
 def main() -> None:
     """Plot validation mAP curves from one or more results.txt files."""
-    parser = argparse.ArgumentParser(description="Plot validation mAP of YOLOv5 training runs")
-    parser.add_argument("results", nargs="+", type=Path, help="results.txt files; legend uses the parent dir name")
-    parser.add_argument("--output", type=Path, default=Path("outputs/map.png"), help="figure to write")
+    parser = argparse.ArgumentParser(
+        description="Plot validation mAP of YOLOv5 training runs"
+    )
+    parser.add_argument(
+        "results",
+        nargs="+",
+        type=Path,
+        help="results.txt files; legend uses the parent dir name",
+    )
+    parser.add_argument(
+        "--output", type=Path, default=Path("outputs/map.png"), help="figure to write"
+    )
     args = parser.parse_args()
 
     # The notebook hard-coded yolov5s_results and yolov5m_results; the latter is missing from the repo.

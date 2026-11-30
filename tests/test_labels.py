@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from mcchicken.config import H, W
-from mcchicken.labels import list_label_files, read_label
+from mcchicken.labels import empty_frame, list_label_files, load_frames, read_label
 
 DATA_DIR = Path(__file__).parent.parent / "Data" / "aws_labelled_data"
 
@@ -102,3 +102,85 @@ def test_list_label_files_sample_data() -> None:
     files = list_label_files(DATA_DIR / "labels")
 
     assert [p.name for p in files] == [f"frame_{i:04d}.txt" for i in range(10)]
+
+
+# --- load_frames ----------------------------------------------------------------
+
+
+def write_run(label_dir: Path, chickens_per_frame: dict[int, int]) -> None:
+    """Write YOLOv5-style label files: frame i gets n chickens; frames not listed get no file."""
+    for i, n in chickens_per_frame.items():
+        (label_dir / f"20201013_0100_{i}.txt").write_text("0 0.5 0.5 0.1 0.1\n" * n)
+
+
+def test_empty_frame_matches_read_label(tmp_path: Path) -> None:
+    """An empty frame has the same columns and dtypes as a frame read from a file."""
+    label = tmp_path / "video_1.txt"
+    label.write_text("0 0.5 0.5 0.1 0.1\n")
+
+    expected = read_label(label).dtypes
+    frame = empty_frame()
+
+    assert len(frame) == 0
+    assert frame.dtypes.equals(expected)
+
+
+def test_load_frames_without_gaps(tmp_path: Path) -> None:
+    write_run(tmp_path, {1: 1, 2: 2, 3: 3})
+
+    assert [len(f) for f in load_frames(tmp_path)] == [1, 2, 3]
+
+
+def test_load_frames_fills_missing_frame(tmp_path: Path) -> None:
+    """YOLOv5 writes no file for a frame without detections: frame 3 has 0 chickens."""
+    write_run(tmp_path, {1: 1, 2: 2, 4: 4, 5: 5})
+
+    assert [len(f) for f in load_frames(tmp_path)] == [1, 2, 0, 4, 5]
+
+
+def test_load_frames_first_frame_missing(tmp_path: Path) -> None:
+    """YOLOv5 numbers frames from 1, so a run starting at _2 lost its first frame."""
+    write_run(tmp_path, {2: 2, 3: 3})
+
+    assert [len(f) for f in load_frames(tmp_path)] == [0, 2, 3]
+
+
+def test_load_frames_n_frames_adds_trailing_empty_frames(tmp_path: Path) -> None:
+    """Empty frames at the end leave no trace in the files; n_frames restores them."""
+    write_run(tmp_path, {1: 1, 2: 2})
+
+    assert [len(f) for f in load_frames(tmp_path, n_frames=4)] == [1, 2, 0, 0]
+
+
+def test_load_frames_first_frame_zero(tmp_path: Path) -> None:
+    """Runs numbered from 0 (like the sample data) need first_frame=0."""
+    write_run(tmp_path, {0: 1, 1: 1})
+
+    assert [len(f) for f in load_frames(tmp_path, first_frame=0)] == [1, 1]
+
+
+def test_load_frames_rejects_frame_before_first(tmp_path: Path) -> None:
+    write_run(tmp_path, {0: 1, 1: 1})
+
+    with pytest.raises(ValueError, match="first_frame=1"):
+        load_frames(tmp_path)
+
+
+def test_load_frames_rejects_too_small_n_frames(tmp_path: Path) -> None:
+    write_run(tmp_path, {1: 1, 2: 1, 3: 1})
+
+    with pytest.raises(ValueError, match="n_frames=2"):
+        load_frames(tmp_path, n_frames=2)
+
+
+def test_load_frames_empty_dir(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        load_frames(tmp_path)
+
+
+def test_load_frames_sample_data() -> None:
+    """The sample frames are numbered frame_0000 ... frame_0009, i.e. from 0."""
+    frames = load_frames(DATA_DIR / "labels", first_frame=0)
+
+    assert len(frames) == 10
+    assert len(frames[0]) == len(read_label(DATA_DIR / "labels" / "frame_0000.txt"))

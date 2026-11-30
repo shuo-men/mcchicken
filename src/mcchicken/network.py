@@ -23,7 +23,9 @@ def resting_area(df: pd.DataFrame) -> pd.DataFrame:
 
     The notebook hard-coded 1165 / 233 / 2339 here; use the shared constants instead.
     """
-    return df[(df["y"] < FEEDING_Y_UPPER) & (df["x"] > FEEDER_X[0]) & (df["x"] < FEEDER_X[-1])]
+    return df[
+        (df["y"] < FEEDING_Y_UPPER) & (df["x"] > FEEDER_X[0]) & (df["x"] < FEEDER_X[-1])
+    ]
 
 
 def build_graph(df: pd.DataFrame, threshold: float) -> nx.Graph:
@@ -60,11 +62,15 @@ def stats_sequence(
 ) -> pd.DataFrame:
     """Graph statistics of the resting chickens in every frame, indexed by time."""
     index = pd.date_range(start=start, periods=len(label_files), freq=freq)
-    rows = [frame_stats(resting_area(read_label(path)), threshold) for path in label_files]
+    rows = [
+        frame_stats(resting_area(read_label(path)), threshold) for path in label_files
+    ]
     return pd.DataFrame(rows, index=index, columns=STAT_COLUMNS)
 
 
-def plot_graph_stats(stats: pd.DataFrame, window: int, marks: dict[str, str] | None = None) -> Figure:
+def plot_graph_stats(
+    stats: pd.DataFrame, window: int, marks: dict[str, str] | None = None
+) -> Figure:
     """Cluster statistics (left axis) and clustering coefficient (right axis) over time.
 
     `marks` maps a label to a time ("HH:MM:SS") drawn as a vertical line; the
@@ -76,7 +82,9 @@ def plot_graph_stats(stats: pd.DataFrame, window: int, marks: dict[str, str] | N
     fig = Figure(figsize=(14, 6), layout="tight")
     ax1 = fig.subplots()
     ax1.plot(x, smooth["Max_deg"], label="Max node degree", color="blue")
-    ax1.plot(x, smooth["Avg_clust_size"], label="Average cluster size", color="deepskyblue")
+    ax1.plot(
+        x, smooth["Avg_clust_size"], label="Average cluster size", color="deepskyblue"
+    )
     ax1.plot(x, smooth["Max_clust_size"], label="Max cluster size")
     ax1.set_xlabel("Time of day", fontsize=14)
     ax1.set_ylabel("Statistic", fontsize=14, color="royalblue")
@@ -91,10 +99,18 @@ def plot_graph_stats(stats: pd.DataFrame, window: int, marks: dict[str, str] | N
     for label, time in (marks or {}).items():
         t = pd.Timestamp(f"2000-01-01 {time}")
         ax1.axvline(t, color="limegreen")
-        ax1.annotate(label, (t, 0.95), xycoords=("data", "axes fraction"), fontsize=13,
-                     bbox={"facecolor": "yellow", "edgecolor": "black", "alpha": 0.7})
+        ax1.annotate(
+            label,
+            (t, 0.95),
+            xycoords=("data", "axes fraction"),
+            fontsize=13,
+            bbox={"facecolor": "yellow", "edgecolor": "black", "alpha": 0.7},
+        )
 
-    ax1.set_title(f"Graph statistics within 1-hr period ({int(window / 3)}-min moving average)", fontsize=14)
+    ax1.set_title(
+        f"Graph statistics within 1-hr period ({int(window / 3)}-min moving average)",
+        fontsize=14,
+    )
     ax1.legend(loc="upper left", fontsize=13)
     ax2.legend(loc="upper right", fontsize=13)
     return fig
@@ -102,19 +118,39 @@ def plot_graph_stats(stats: pd.DataFrame, window: int, marks: dict[str, str] | N
 
 def main() -> None:
     """Compute graph statistics for one detection run and save a CSV and a figure."""
-    parser = argparse.ArgumentParser(description="Proximity-network statistics of resting chickens")
-    parser.add_argument("label_dir", type=Path, help="YOLO label directory of one video")
-    parser.add_argument("--start", default="07:19:26", help="time of the first frame (default: %(default)s)")
-    parser.add_argument("--freq", default=FRAME_FREQ, help="time between frames (default: %(default)s)")
-    parser.add_argument("--threshold", type=float, default=150, help="edge distance in pixels")
-    parser.add_argument("--window", type=int, default=15, help="moving-average window in frames")
-    parser.add_argument("--out-dir", type=Path, default=Path("outputs"), help="where to write results")
+    parser = argparse.ArgumentParser(
+        description="Proximity-network statistics of resting chickens"
+    )
+    parser.add_argument(
+        "label_dir", type=Path, help="YOLO label directory of one video"
+    )
+    parser.add_argument(
+        "--start",
+        default="07:19:26",
+        help="time of the first frame (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--freq", default=FRAME_FREQ, help="time between frames (default: %(default)s)"
+    )
+    parser.add_argument(
+        "--threshold", type=float, default=150, help="edge distance in pixels"
+    )
+    parser.add_argument(
+        "--window", type=int, default=15, help="moving-average window in frames"
+    )
+    parser.add_argument(
+        "--out-dir", type=Path, default=Path("outputs"), help="where to write results"
+    )
     args = parser.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    stats = stats_sequence(list_label_files(args.label_dir), args.start, args.threshold, args.freq)
+    stats = stats_sequence(
+        list_label_files(args.label_dir), args.start, args.threshold, args.freq
+    )
     stats.to_csv(args.out_dir / f"{args.label_dir.name}_graph_stats.csv")
-    plot_graph_stats(stats, args.window).savefig(args.out_dir / f"{args.label_dir.name}_graph_stats.png")
+    plot_graph_stats(stats, args.window).savefig(
+        args.out_dir / f"{args.label_dir.name}_graph_stats.png"
+    )
     print(f"results saved in {args.out_dir}")
 
 

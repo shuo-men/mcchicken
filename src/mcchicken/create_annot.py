@@ -73,10 +73,23 @@ def save_annots(df_local: pd.DataFrame, out_dir: Path) -> None:
 def main() -> None:
     """Convert a ground-truth CSV into YOLO label files (one .txt per image)."""
 
-    parser = argparse.ArgumentParser(description="Convert ground-truth CSV to YOLO label files")
-    parser.add_argument("annot_file", type=Path, help="ground-truth CSV, e.g. Data/aws_labelled_data/annot.csv")
-    parser.add_argument("out_dir", type=Path, help="directory to write the <image>.txt files")
-    parser.add_argument("--categories", nargs="+", default=["chicken"], help="class names in training order")
+    parser = argparse.ArgumentParser(
+        description="Convert ground-truth CSV to YOLO label files"
+    )
+    parser.add_argument(
+        "annot_file",
+        type=Path,
+        help="ground-truth CSV, e.g. Data/aws_labelled_data/annot.csv",
+    )
+    parser.add_argument(
+        "out_dir", type=Path, help="directory to write the <image>.txt files"
+    )
+    parser.add_argument(
+        "--categories",
+        nargs="+",
+        default=["chicken"],
+        help="class names in training order",
+    )
     args = parser.parse_args()
 
     df_annot = annot_yolo(args.annot_file, args.categories)

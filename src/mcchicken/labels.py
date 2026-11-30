@@ -30,3 +30,32 @@ def list_label_files(label_dir: Path) -> list[Path]:
     A plain sorted() would put '_10.txt' before '_2.txt', so sort numerically.
     """
     return sorted(label_dir.glob("*.txt"), key=_frame_number)
+
+
+def empty_frame() -> pd.DataFrame:
+    """A frame without detections, with the same columns and dtypes as read_label."""
+    return pd.DataFrame({"x": pd.Series(dtype=int), "y": pd.Series(dtype=int)})
+
+
+def load_frames(
+    label_dir: Path, first_frame: int = 1, n_frames: int | None = None
+) -> list[pd.DataFrame]:
+    """Read one detection run as a list of frames in time order.
+
+    YOLOv5 numbers video frames from 1 and writes no file for a frame without
+    detections, so a missing number is a frame with zero chickens. Frames after
+    the last file cannot be seen from the files alone: pass n_frames (the
+    number of frames in the video) to include them.
+    """
+    files = {_frame_number(p): p for p in list_label_files(label_dir)}
+    if not files:
+        raise FileNotFoundError(f"no label files in {label_dir}")
+    if min(files) < first_frame:
+        raise ValueError(f"frame {min(files)} comes before first_frame={first_frame}")
+    last = max(files) if n_frames is None else first_frame + n_frames - 1
+    if last < max(files):
+        raise ValueError(f"n_frames={n_frames} is too small: frame {max(files)} exists")
+    return [
+        read_label(files[i]) if i in files else empty_frame()
+        for i in range(first_frame, last + 1)
+    ]

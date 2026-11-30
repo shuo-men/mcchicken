@@ -22,7 +22,7 @@ from mcchicken.counting import (
     plot_stacked,
     time_of_day,
 )
-from mcchicken.labels import list_label_files
+from mcchicken.labels import load_frames
 
 DATA_DIR = Path(__file__).parent.parent / "Data" / "aws_labelled_data"
 
@@ -123,17 +123,15 @@ def test_count_frame_totals_add_up() -> None:
 # --- count_sequence -----------------------------------------------------------
 
 
-def test_count_sequence_one_row_per_frame(tmp_path: Path) -> None:
-    """Rows follow the label files, indexed every 19 s from the start time."""
-    (tmp_path / "video_1.txt").write_text(
-        "0 0.4 0.72 0.1 0.1\n"
-    )  # x=1036, y=1399 -> F3
-    (tmp_path / "video_2.txt").write_text(
-        "0 0.4 0.10 0.1 0.1\n"
-    )  # y=194 -> not feeding
-    (tmp_path / "video_3.txt").write_text("0 0.4 0.72 0.1 0.1\n0 0.4 0.10 0.1 0.1\n")
+def test_count_sequence_one_row_per_frame() -> None:
+    """One row per frame, indexed every 19 s from the start time."""
+    frames = [
+        make_df((1000, IN_BAND_Y)),  # F3
+        make_df((1000, 500)),  # not feeding
+        make_df((1000, IN_BAND_Y), (1000, 500)),
+    ]
 
-    counts = count_sequence(list_label_files(tmp_path), start="2020-10-13 07:19:26")
+    counts = count_sequence(frames, start="2020-10-13 07:19:26")
 
     assert list(counts.columns) == COLUMNS
     assert list(counts.index) == list(
@@ -144,16 +142,31 @@ def test_count_sequence_one_row_per_frame(tmp_path: Path) -> None:
     assert counts["Not feeding"].tolist() == [0, 1, 1]
 
 
+def test_count_sequence_keeps_time_after_missing_frame(tmp_path: Path) -> None:
+    """Frame 3 has no label file (no detections); frame 4 must still be at start + 3 x 19 s."""
+    for i in [1, 2, 4, 5]:
+        (tmp_path / f"20201013_0100_{i}.txt").write_text("0 0.4 0.72 0.1 0.1\n" * i)
+
+    counts = count_sequence(load_frames(tmp_path), start="2020-10-13 01:19:26")
+
+    assert counts["Total"].tolist() == [1, 2, 0, 4, 5]
+    assert counts.index[3] == pd.Timestamp("2020-10-13 01:20:23")
+
+
 def test_count_sequence_feeders_add_up_on_sample_data() -> None:
     """In every real frame, the feeders together hold exactly the feeding chickens."""
-    counts = count_sequence(list_label_files(DATA_DIR / "labels"), start="07:00:00")
+    counts = count_sequence(
+        load_frames(DATA_DIR / "labels", first_frame=0), start="07:00:00"
+    )
 
     assert (counts[FEEDERS].sum(axis=1) == counts["Feeding"]).all()
 
 
 def test_count_sequence_sample_data() -> None:
     """Snapshot of the sample data, so that later changes cannot alter it unnoticed."""
-    counts = count_sequence(list_label_files(DATA_DIR / "labels"), start="07:00:00")
+    counts = count_sequence(
+        load_frames(DATA_DIR / "labels", first_frame=0), start="07:00:00"
+    )
 
     assert len(counts) == 10
     assert counts.iloc[0].tolist() == [154, 51, 103, 5, 8, 9, 8, 11, 10]
@@ -176,7 +189,9 @@ def test_time_of_day_aligns_different_days() -> None:
 
 @pytest.fixture
 def sample_counts() -> pd.DataFrame:
-    return count_sequence(list_label_files(DATA_DIR / "labels"), start="07:00:00")
+    return count_sequence(
+        load_frames(DATA_DIR / "labels", first_frame=0), start="07:00:00"
+    )
 
 
 def test_plot_region_across_days_one_line_per_day(sample_counts: pd.DataFrame) -> None:
@@ -206,6 +221,8 @@ def test_main_writes_csv_and_figures(
         str(DATA_DIR / "labels"),
         "--start",
         "07:00:00",
+        "--first-frame",
+        "0",
         "--window",
         "3",
         "--out-dir",
