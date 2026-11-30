@@ -74,7 +74,11 @@ def test_list_label_files_sorts_by_frame_number(tmp_path: Path) -> None:
 
     names = [p.name for p in list_label_files(tmp_path)]
 
-    assert names == ["20201013_0700_1.txt", "20201013_0700_2.txt", "20201013_0700_10.txt"]
+    assert names == [
+        "20201013_0700_1.txt",
+        "20201013_0700_2.txt",
+        "20201013_0700_10.txt",
+    ]
 
 
 def test_list_label_files_ignores_other_files(tmp_path: Path) -> None:

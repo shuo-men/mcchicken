@@ -14,20 +14,22 @@ COLUMNS = ["Total", "Feeding", "Not feeding", *FEEDERS]  # same order as the not
 
 
 def count_frame(df: pd.DataFrame) -> dict[str, int]:
-    """Count chickens in total, feeding / not feeding, and at each feeder F1..F6."""
-    counts: dict[str, int] = {"Total": len(df)}
-    not_feeding = len(df[(df["y"] < FEEDING_Y_UPPER) | (df["y"] > FEEDING_Y_LOWER)])
-    counts["Feeding"] = len(df) - not_feeding
-    counts["Not feeding"] = not_feeding
+    """Count chickens in total, feeding / not feeding, and at each feeder F1..F6.
 
-    # Same strict comparisons as the notebook (boundary points fall in no feeder).
-    in_band = (df["y"] > FEEDING_Y_UPPER) & (df["y"] < FEEDING_Y_LOWER)
-    counts["F1"] = len(df[in_band & (df["x"] < FEEDER_X[0])])
-    counts["F2"] = len(df[in_band & (df["x"] > FEEDER_X[0]) & (df["x"] < FEEDER_X[1])])
-    counts["F3"] = len(df[in_band & (df["x"] > FEEDER_X[1]) & (df["x"] < FEEDER_X[2])])
-    counts["F4"] = len(df[in_band & (df["x"] > FEEDER_X[2]) & (df["x"] < FEEDER_X[3])])
-    counts["F5"] = len(df[in_band & (df["x"] > FEEDER_X[3]) & (df["x"] < FEEDER_X[4])])
-    counts["F6"] = len(df[in_band & (df["x"] > FEEDER_X[4])])
+    A chicken is feeding when FEEDING_Y_UPPER <= y <= FEEDING_Y_LOWER.
+    A feeder boundary belongs to the feeder on its right (F2 is 233 <= x < 738),
+    so every feeding chicken is in exactly one feeder.
+    """
+    # One definition of the band, used for both "Feeding" and the feeders.
+    in_band = (df["y"] >= FEEDING_Y_UPPER) & (df["y"] <= FEEDING_Y_LOWER)
+    counts: dict[str, int] = {"Total": len(df), "Feeding": int(in_band.sum())}
+    counts["Not feeding"] = counts["Total"] - counts["Feeding"]
+
+    # Same rule [left, right) for every feeder; F1 and F6 are open to the image edges.
+    lefts = [float("-inf"), *FEEDER_X]
+    rights = [*FEEDER_X, float("inf")]
+    for name, left, right in zip(FEEDERS, lefts, rights, strict=True):
+        counts[name] = int((in_band & (df["x"] >= left) & (df["x"] < right)).sum())
     return counts
 
 
