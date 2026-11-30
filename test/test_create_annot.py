@@ -5,7 +5,7 @@ from pathlib import Path
 from mcchicken.create_annot import annot_yolo, save_annots
 
 
-DATA_DIR = Path(__file__).parent / "Data" / "aws_label_data"
+DATA_DIR = Path(__file__).parent.parent / "Data" / "aws_labelled_data"
 
 def test_simple_box(tmp_path: Path) -> None:
     """Test that a simple box annotation is correctly converted to YOLO format."""
@@ -19,3 +19,16 @@ def test_simple_box(tmp_path: Path) -> None:
     assert df["box_center_h"][0] == pytest.approx(0.2)  # (20 + 40/2) / 200
     assert df["box_width"][0] == pytest.approx(0.3)  # 30 / 100
     assert df["box_height"][0] == pytest.approx(0.2)  # 40 / 200
+
+def test_sample_as_original(tmp_path: Path) -> None:
+    """Test that the sample AWS label data is correctly converted to YOLO format."""
+    
+    csv = DATA_DIR / "annot.csv"
+    df = annot_yolo(csv, ["chicken"])
+    save_annots(df, tmp_path)
+
+    expected_files = sorted((DATA_DIR / "labels").glob("*.txt"))
+    assert len(expected_files) == 10
+    for expected_file in expected_files:
+        actual_file = tmp_path / expected_file.name
+        assert actual_file.exists()
