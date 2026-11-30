@@ -13,7 +13,7 @@ from scipy.spatial import distance
 
 from mcchicken.config import FEEDER_X, FEEDING_Y_UPPER, FRAME_FREQ
 from mcchicken.counting import time_of_day
-from mcchicken.labels import list_label_files, read_label
+from mcchicken.labels import load_frames
 
 STAT_COLUMNS = ["Max_deg", "Avg_clust_coeff", "Avg_clust_size", "Max_clust_size"]
 
@@ -31,40 +31,50 @@ def resting_area(df: pd.DataFrame) -> pd.DataFrame:
 def build_graph(df: pd.DataFrame, threshold: float) -> nx.Graph:
     """Connect every pair of chickens closer than `threshold` pixels.
 
-    networkx 3 removed from_numpy_matrix; from_numpy_array is its drop-in
-    replacement. This is the only change needed to run on current networkx.
+    Nodes are 0 .. len(df)-1 in row order. The graph is built from the list of
+    close pairs: squareform() turns an empty frame into a 1x1 matrix (a node
+    that does not exist), and the notebook's np.where(dm < t, dm, 0) dropped
+    the edge between two detections at distance 0.
     """
-    dm = distance.squareform(distance.pdist(df.values))
-    return nx.from_numpy_array(np.where(dm < threshold, dm, 0))
+    graph = nx.Graph()
+    graph.add_nodes_from(range(len(df)))
+    if len(df) >= 2:
+        dm = distance.squareform(distance.pdist(df[["x", "y"]].to_numpy(dtype=float)))
+        # each pair once, no self-loops
+        rows, cols = np.nonzero(
+            np.triu(dm < threshold, k=1)
+        )
+        graph.add_edges_from(zip(rows.tolist(), cols.tolist()))
+    return graph
 
 
 def frame_stats(df: pd.DataFrame, threshold: float) -> dict[str, float]:
     """Graph statistics of one frame: max degree, clustering, community sizes."""
     graph = build_graph(df, threshold)
-    stats: dict[str, float] = {
-        "Max_deg": max(dict(graph.degree).values()),
-        "Avg_clust_coeff": nx.average_clustering(graph),
-    }
+    if graph.number_of_nodes() == 0:  # no resting chicken in this frame
+        return {
+            "Max_deg": 0,
+            "Avg_clust_coeff": 0.0,
+            "Avg_clust_size": 0.0,
+            "Max_clust_size": 0,
+        }
+
     comms = community.greedy_modularity_communities(graph)
     sizes = [len(c) for c in comms if len(c) > 2]  # ignore groups of 1-2 chickens
-    # The notebook used a bare `except:`; max([]) raises ValueError when no group is left.
-    try:
-        stats["Avg_clust_size"] = float(np.mean(sizes))
-        stats["Max_clust_size"] = max(sizes)
-    except ValueError:
-        stats["Avg_clust_size"] = 0
-        stats["Max_clust_size"] = 0
-    return stats
+    return {
+        "Max_deg": max(degree for _, degree in graph.degree),
+        "Avg_clust_coeff": nx.average_clustering(graph),
+        "Avg_clust_size": float(np.mean(sizes)) if sizes else 0.0,
+        "Max_clust_size": max(sizes, default=0),
+    }
 
 
 def stats_sequence(
-    label_files: list[Path], start: str, threshold: float, freq: str = FRAME_FREQ
+    frames: list[pd.DataFrame], start: str, threshold: float, freq: str = FRAME_FREQ
 ) -> pd.DataFrame:
     """Graph statistics of the resting chickens in every frame, indexed by time."""
-    index = pd.date_range(start=start, periods=len(label_files), freq=freq)
-    rows = [
-        frame_stats(resting_area(read_label(path)), threshold) for path in label_files
-    ]
+    index = pd.date_range(start=start, periods=len(frames), freq=freq)
+    rows = [frame_stats(resting_area(df), threshold) for df in frames]
     return pd.DataFrame(rows, index=index, columns=STAT_COLUMNS)
 
 
@@ -141,12 +151,22 @@ def main() -> None:
     parser.add_argument(
         "--out-dir", type=Path, default=Path("outputs"), help="where to write results"
     )
+    parser.add_argument(
+        "--first-frame",
+        type=int,
+        default=1,
+        help="number of the first frame (YOLOv5: 1)",
+    )
+    parser.add_argument(
+        "--n-frames",
+        type=int,
+        help="frames in the video, if the last ones had no detections",
+    )
     args = parser.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    stats = stats_sequence(
-        list_label_files(args.label_dir), args.start, args.threshold, args.freq
-    )
+    frames = load_frames(args.label_dir, args.first_frame, args.n_frames)
+    stats = stats_sequence(frames, args.start, args.threshold, args.freq)
     stats.to_csv(args.out_dir / f"{args.label_dir.name}_graph_stats.csv")
     plot_graph_stats(stats, args.window).savefig(
         args.out_dir / f"{args.label_dir.name}_graph_stats.png"
