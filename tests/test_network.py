@@ -180,17 +180,25 @@ def test_main_keeps_time_after_missing_frame(
     )
     main()
     assert len(pd.read_csv(tmp_path / "out" / "labels_graph_stats.csv")) == 3
-    stats = pd.read_csv(tmp_path / "out" / "labels_graph_stats.csv", index_col=0, parse_dates=True)
+    stats = pd.read_csv(
+        tmp_path / "out" / "labels_graph_stats.csv", index_col=0, parse_dates=True
+    )
     assert len(stats) == 3
     assert stats["Max_deg"].tolist() == [0, 0, 0]  # one chicken per frame: no neighbour
     assert stats.index[2] - stats.index[0] == pd.Timedelta(seconds=38)
+
 
 def test_frame_stats_empty_frame() -> None:
     """A frame without resting chickens (now possible via load_frames) gives zeros, silently."""
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         stats = frame_stats(make_df(), THRESHOLD)
-    assert stats == {"Max_deg": 0, "Avg_clust_coeff": 0.0, "Avg_clust_size": 0, "Max_clust_size": 0}
+    assert stats == {
+        "Max_deg": 0,
+        "Avg_clust_coeff": 0.0,
+        "Avg_clust_size": 0,
+        "Max_clust_size": 0,
+    }
 
 
 def test_stats_sequence_keeps_time_after_missing_frame() -> None:
@@ -203,5 +211,7 @@ def test_stats_sequence_keeps_time_after_missing_frame() -> None:
 
 def test_stats_sequence_sample_data_unchanged() -> None:
     """Rebuilding the graph from close pairs gives the same numbers as the notebook's method."""
-    stats = stats_sequence(load_frames(DATA_DIR / "labels", first_frame=0), "07:00:00", THRESHOLD)
+    stats = stats_sequence(
+        load_frames(DATA_DIR / "labels", first_frame=0), "07:00:00", THRESHOLD
+    )
     assert stats.iloc[0].tolist() == pytest.approx([8, 0.30505494505494507, 5.375, 12])

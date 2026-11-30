@@ -41,9 +41,7 @@ def build_graph(df: pd.DataFrame, threshold: float) -> nx.Graph:
     if len(df) >= 2:
         dm = distance.squareform(distance.pdist(df[["x", "y"]].to_numpy(dtype=float)))
         # each pair once, no self-loops
-        rows, cols = np.nonzero(
-            np.triu(dm < threshold, k=1)
-        )
+        rows, cols = np.nonzero(np.triu(dm < threshold, k=1))
         graph.add_edges_from(zip(rows.tolist(), cols.tolist()))
     return graph
 

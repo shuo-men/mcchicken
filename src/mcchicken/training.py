@@ -3,7 +3,6 @@
 import argparse
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
 
@@ -13,11 +12,20 @@ METRICS = ["P", "R", "mAP@.5", "mAP@.5:.95"]
 def read_results(path: Path) -> pd.DataFrame:
     """Read a YOLOv5 results.txt and return P, R, mAP@.5, mAP@.5:.95 plus an Epoch column.
 
-    Columns 8-11 of results.txt hold the validation metrics.
+    Column 0 is "epoch/last_epoch" (e.g. "12/199"); columns 8-11 hold the
+    validation metrics. The epoch is read from column 0 instead of assuming
+    200 epochs, so shorter or interrupted runs work too.
+    Fields are split on whitespace: read_fwf guessed column widths from the
+    first 100 lines and cut "100/199" to "00/199".
     """
-    df = pd.read_fwf(path, header=None, usecols=[8, 9, 10, 11], names=METRICS)
-    # Same as the notebook: assumes exactly 200 epochs (fails for other run lengths).
-    df["Epoch"] = np.linspace(0, 199, 200)
+    df = pd.read_csv(
+        path,
+        sep=r"\s+",
+        header=None,
+        usecols=[0, 8, 9, 10, 11],
+        names=["epoch/last", *METRICS],
+    )
+    df["Epoch"] = df.pop("epoch/last").str.split("/").str[0].astype(int)
     return df
 
 
