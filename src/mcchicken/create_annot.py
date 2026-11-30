@@ -9,7 +9,7 @@ def annot_yolo(annot_file: str | Path, cats: list[str]) -> pd.DataFrame:
 
     Input:
     annot_file: csv file containing Ground Truth annotations
-    ordered_cats: List of object categories in proper order for model training
+    cats: List of object categories in proper order for model training
 
     Returns:
     df_ann: pandas dataframe with the following columns
@@ -69,9 +69,10 @@ def save_annots(df_local: pd.DataFrame, out_dir: Path) -> None:
             ],
         )
 
+
 def main() -> None:
     """Convert a ground-truth CSV into YOLO label files (one .txt per image)."""
-    
+
     parser = argparse.ArgumentParser(description="Convert ground-truth CSV to YOLO label files")
     parser.add_argument("annot_file", type=Path, help="ground-truth CSV, e.g. Data/aws_labelled_data/annot.csv")
     parser.add_argument("out_dir", type=Path, help="directory to write the <image>.txt files")

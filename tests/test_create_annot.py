@@ -32,3 +32,4 @@ def test_sample_as_original(tmp_path: Path) -> None:
     for expected_file in expected_files:
         actual_file = tmp_path / expected_file.name
         assert actual_file.exists()
+        assert actual_file.read_text().split() == expected_file.read_text().split()
