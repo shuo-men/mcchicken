@@ -33,3 +33,4 @@ dev = [
 [tool.mypy]
 python_version = "3.13"
 files = ["src"]
+strict = true

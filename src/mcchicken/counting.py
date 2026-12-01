@@ -69,7 +69,7 @@ def plot_region_across_days(
     )
     ax.set_xlabel("Time of day", fontsize=14)
     ax.set_ylabel("Count", fontsize=14)
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M")) # type: ignore[no-untyped-call]
     ax.legend(fontsize=13)
     return fig
 

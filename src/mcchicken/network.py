@@ -28,7 +28,7 @@ def resting_area(df: pd.DataFrame) -> pd.DataFrame:
     ]
 
 
-def build_graph(df: pd.DataFrame, threshold: float) -> nx.Graph:
+def build_graph(df: pd.DataFrame, threshold: float) -> nx.Graph[int]:
     """Connect every pair of chickens closer than `threshold` pixels.
 
     Nodes are 0 .. len(df)-1 in row order. The graph is built from the list of
@@ -97,7 +97,7 @@ def plot_graph_stats(
     ax1.set_xlabel("Time of day", fontsize=14)
     ax1.set_ylabel("Statistic", fontsize=14, color="royalblue")
     ax1.tick_params(axis="y", labelsize=14, labelcolor="royalblue")
-    ax1.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    ax1.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M")) # type: ignore[no-untyped-call]
 
     ax2 = ax1.twinx()
     ax2.plot(x, smooth["Avg_clust_coeff"], label="Average cluster coeff", color="red")
@@ -106,7 +106,7 @@ def plot_graph_stats(
 
     for label, time in (marks or {}).items():
         t = pd.Timestamp(f"2000-01-01 {time}")
-        ax1.axvline(mdates.date2num(t), color="limegreen")
+        ax1.axvline(mdates.date2num(t), color="limegreen") # type: ignore[no-untyped-call]
         ax1.annotate(
             label,
             (t, 0.95),
