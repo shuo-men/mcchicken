@@ -8,7 +8,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from PIL import Image
 
-from mcchicken.config import FEEDER_X, FEEDERS, FEEDING_Y_LOWER, FEEDING_Y_UPPER, W, H
+from mcchicken.config import FEEDER_X, FEEDERS, FEEDING_Y_LOWER, FEEDING_Y_UPPER, H, W
 
 
 def show_frame(ax: Axes, image_path: Path) -> None:

@@ -1,9 +1,10 @@
 """Smoke tests for create_annot against the checked-in AWS label data."""
 
-import pytest
 from pathlib import Path
-from mcchicken.create_annot import annot_yolo, save_annots
 
+import pytest
+
+from mcchicken.create_annot import annot_yolo, save_annots
 
 DATA_DIR = Path(__file__).parent.parent / "Data" / "aws_labelled_data"
 

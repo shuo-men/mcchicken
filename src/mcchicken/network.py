@@ -36,7 +36,7 @@ def build_graph(df: pd.DataFrame, threshold: float) -> nx.Graph:
     that does not exist), and the notebook's np.where(dm < t, dm, 0) dropped
     the edge between two detections at distance 0.
     """
-    graph = nx.Graph()
+    graph: nx.Graph[int] = nx.Graph()
     graph.add_nodes_from(range(len(df)))
     if len(df) >= 2:
         dm = distance.squareform(distance.pdist(df[["x", "y"]].to_numpy(dtype=float)))
@@ -106,7 +106,7 @@ def plot_graph_stats(
 
     for label, time in (marks or {}).items():
         t = pd.Timestamp(f"2000-01-01 {time}")
-        ax1.axvline(t, color="limegreen")
+        ax1.axvline(mdates.date2num(t), color="limegreen")
         ax1.annotate(
             label,
             (t, 0.95),
