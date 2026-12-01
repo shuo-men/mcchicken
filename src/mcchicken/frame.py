@@ -35,10 +35,7 @@ def extract_frames(video: Path, second: int = 20, out_fps: int = 2) -> Path:
     fps = int(vidcap.get(cv2.CAP_PROP_FPS))
     frame_width = int(vidcap.get(cv2.CAP_PROP_FRAME_WIDTH))
     frame_height = int(vidcap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-
-    output = Path(
-        str(video).strip("mp4") + "avi"
-    )  # TODO: strip() removes characters, not the suffix
+    
     out = cv2.VideoWriter(
         str(output),
         cv2.VideoWriter_fourcc(*"MJPG"),

@@ -117,6 +117,17 @@ def test_extract_frames(tmp_path: Path) -> None:
     vidcap.release()
 
 
+@pytest.mark.parametrize("name", ["clip.MP4", "clip.mov"])
+def test_extract_frames_uses_output_path(tmp_path: Path, name: str) -> None:
+    """extract_frames must name its output with output_path(), whatever the input suffix."""
+    video = make_video(tmp_path / name, n_frames=20, fps=10)
+
+    output = extract_frames(video, second=1)
+
+    assert output == tmp_path / "clip.avi"
+    assert output.exists()
+
+
 def test_extract_frames_missing_video(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         extract_frames(tmp_path / "missing.mp4")
