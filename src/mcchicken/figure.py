@@ -4,21 +4,36 @@ import argparse
 from pathlib import Path
 
 from matplotlib import patches
+from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from PIL import Image
 
-from mcchicken.config import FEEDER_X, FEEDERS, FEEDING_Y_LOWER, FEEDING_Y_UPPER, W
+from mcchicken.config import FEEDER_X, FEEDERS, FEEDING_Y_LOWER, FEEDING_Y_UPPER, W, H
+
+
+def show_frame(ax: Axes, image_path: Path) -> None:
+    """Show a camera frame in the W x H pixel coordinates used by the labels.
+
+    The boxes below are drawn in those coordinates, but Roboflow exported the
+    validation frames at 2048 x 1536. extent= maps any resized frame onto
+    0..W x 0..H; a different aspect ratio cannot be a resized frame.
+    """
+    with Image.open(image_path) as image:
+        width, height = image.size
+        if abs(width / height - W / H) > 0.01:
+            raise ValueError(
+                f"{image_path} is {width}x{height}, not a resized {W}x{H} camera frame"
+            )
+        ax.imshow(image, extent=(0, W, H, 0))
 
 
 def plot_feeding_areas(image_path: Path, highlight: str = "F3") -> Figure:
-    """Draw the feeding band and the feeder boundaries on a camera frame (cell 5).
-
-    The notebook repeated 233 / 738 / 1165 / 1645 ... as literals; the shared
-    constants are used instead so the figure always matches the counting rule.
-    """
+    """..."""
+    if highlight not in FEEDERS:
+        raise ValueError(f"highlight must be one of {FEEDERS}, not {highlight!r}")
     fig = Figure(figsize=(10, 10))
     ax = fig.subplots()
-    ax.imshow(Image.open(image_path))
+    show_frame(ax, image_path)
 
     band_height = (
         FEEDING_Y_UPPER - FEEDING_Y_LOWER
@@ -84,7 +99,7 @@ def plot_cluster_threshold(
     """
     fig = Figure(figsize=(12, 12))
     ax = fig.subplots()
-    ax.imshow(Image.open(image_path))
+    show_frame(ax, image_path)
     ax.add_patch(
         patches.Circle(
             center, radius=radius, linewidth=3, color="r", ls="--", fill=False
