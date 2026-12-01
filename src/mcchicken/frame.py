@@ -8,18 +8,30 @@ def write_frames(
     vidcap: cv2.VideoCapture, out: cv2.VideoWriter, fps: int, second: int
 ) -> None:
     """Write one frame every `second` seconds from vidcap to out."""
-    success = True
     counter = 0
-    while success:
+    while True:
         success, frame = vidcap.read()
+        if not success:  # past the last frame: frame is None, nothing to write
+            break
         if counter % (second * fps) == 0:
-            out.write(frame)  # TODO: frame is None after the last read
+            out.write(frame)
         counter += 1
+
+
+def output_path(video: Path) -> Path:
+    """Path of the sampled .avi next to `video` (20201017_0700.mp4 -> 20201017_0700.avi)."""
+    output = video.with_suffix(".avi")
+    if output == video:
+        raise ValueError(f"{video} is already an .avi: writing would overwrite it")
+    return output
 
 
 def extract_frames(video: Path, second: int = 20, out_fps: int = 2) -> Path:
     """Sample `video` every `second` seconds into an MJPG .avi; return its path."""
+    output = output_path(video)
     vidcap = cv2.VideoCapture(str(video))
+    if not vidcap.isOpened():  # OpenCV does not raise; it reports fps and size as -1
+        raise FileNotFoundError(f"cannot open video {video}")
     fps = int(vidcap.get(cv2.CAP_PROP_FPS))
     frame_width = int(vidcap.get(cv2.CAP_PROP_FRAME_WIDTH))
     frame_height = int(vidcap.get(cv2.CAP_PROP_FRAME_HEIGHT))
