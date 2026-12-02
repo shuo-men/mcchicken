@@ -28,6 +28,13 @@ cd mcchicken
 uv sync
 ```
 
+### Dev Container を使う場合
+
+VS Code の Dev Containers 拡張機能で **Reopen in Container** を選ぶと、Linux の解析用環境が作られ、`uv sync` まで自動で実行されます（設定は `.devcontainer/`）。
+
+- 対象は解析用のパッケージだけです。YOLOv5 は GPU と古い依存関係が必要なため含めていません。
+- コンテナ内の `.venv` は Docker のボリュームに置いています。そのため、ホスト側の `.venv` は上書きされません。
+
 ## 使い方
 
 | モジュール | 内容 | 移植元 |
@@ -98,4 +105,5 @@ uv run ruff check src tests
 ```
 
 `Code/yolov5/` は外部のコードなので、検査の対象外です。
+テスト・mypy・ruff は、Windows 上と Dev Container（Linux）上の両方で通ることを確認しています。
 元の解析で使われた動画と検出結果はリポジトリに含まれていないため、テストではサンプルデータと、テスト内で生成したデータを使っています。

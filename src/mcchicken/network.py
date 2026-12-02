@@ -1,6 +1,7 @@
 """Proximity-network statistics of resting chickens (port of network.ipynb)."""
 
 from __future__ import annotations
+
 import argparse
 from pathlib import Path
 

@@ -34,3 +34,9 @@ dev = [
 python_version = "3.13"
 files = ["src"]
 strict = true
+
+[tool.ruff.lint]
+# A Windows checkout bind-mounted into the Dev Container shows every file as
+# mode 777, so EXE002 ("executable file without shebang") fires on all files.
+# Git stores them as 644; the rule only reflects the mount, not the code.
+extend-ignore = ["EXE002"]

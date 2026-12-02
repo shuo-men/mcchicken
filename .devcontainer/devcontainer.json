@@ -1,0 +1,54 @@
+{
+    // Environment for the analysis package (src/mcchicken) only.
+    // YOLOv5 training/detection needs a GPU and its own old dependencies; see README.
+    "name": "mcchicken",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": "."
+    },
+    "containerEnv": {
+        "TZ": "Asia/Tokyo",
+        "UV_LINK_MODE": "copy",
+        "UV_CACHE_DIR": "${containerWorkspaceFolder}/.cache/uv"
+    },
+    // The workspace is bind-mounted from the host. Keep the container's .venv and
+    // uv cache in volumes so they do not overwrite the host's (e.g. Windows) .venv.
+    "mounts": [
+        {
+            "target": "${containerWorkspaceFolder}/.venv",
+            "type": "volume"
+        },
+        {
+            "source": "${localWorkspaceFolderBasename}_uv_cache",
+            "target": "${containerWorkspaceFolder}/.cache",
+            "type": "volume"
+        }
+    ],
+    "features": {
+        "ghcr.io/devcontainers/features/common-utils:2": {
+            "username": "vscode",
+            "userUid": "1000",
+            "userGid": "1000"
+        },
+        "ghcr.io/devcontainers/features/git:1": {
+            "version": "latest",
+            "ppa": "false"
+        }
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "charliermarsh.ruff"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": "${containerWorkspaceFolder}/.venv/bin/python",
+                "files.watcherExclude": {
+                    "**/.venv-yolov5/**": true
+                }
+            }
+        }
+    },
+    "remoteUser": "vscode",
+    "postCreateCommand": "sudo chown -R vscode:vscode ${containerWorkspaceFolder}/.cache ${containerWorkspaceFolder}/.venv && uv sync"
+}
